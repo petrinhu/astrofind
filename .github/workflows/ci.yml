@@ -1,0 +1,288 @@
+# Tests what changed since the last proven commit; in doubt, tests everything (.github/ci_modo.py).
+#
+#   text only          secret scan only
+#   daily              secret scan and known vulnerabilities, no build
+#   code in a PR       one distribution (`testes`: Ubuntu 24.04, GCC 14)
+#   main, tag, manual  every distribution (`fechamento`), unless the same tree already passed there
+#   modo=completo
+#
+# Before a merge: gh workflow run ci.yml --ref <branch> -f modo=completo
+# Based on the CI template of the bigtech plugin. In a branch protection, require only `final`.
+name: CI
+
+on:
+  push: {branches: [main], tags: ["v*"]}
+  pull_request: {branches: [main]}
+  schedule:
+    - cron: "17 6 * * *" # daily, UTC: only secrets and the CVE check, no build
+  workflow_dispatch:
+    inputs:
+      modo: {type: choice, options: [testes, completo], default: testes}
+
+permissions: {contents: read}
+
+# A new push cancels the previous run of the same PR. Main, tags and manual runs are never cancelled.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  QT_QPA_PLATFORM: offscreen
+  # CMake takes the launchers from here, also in the second build of the ASan audit.
+  CMAKE_C_COMPILER_LAUNCHER: ccache
+  CMAKE_CXX_COMPILER_LAUNCHER: ccache
+  CCACHE_DIR: /tmp/ccache
+  CCACHE_MAXSIZE: 300M # per distribution; GitHub keeps 10 GB per repository
+
+# Every checkout uses the commit of the branch, not the merge that GitHub simulates: the commit
+# recorded in the run is then exactly the tree tested, which ci_modo.py relies on. The merge is
+# tested by the push to main. Never expand an expression inside `run:`; pass it through `env:`.
+jobs:
+  modo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: {contents: read, actions: read}
+    outputs:
+      testes: ${{ steps.decidir.outputs.testes }}
+      fechamento: ${{ steps.decidir.outputs.fechamento }}
+      cve: ${{ steps.decidir.outputs.cve }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: "${{ github.event.pull_request.head.sha || github.sha }}", fetch-depth: 0}
+      - id: decidir
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MODO: ${{ inputs.modo }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 .github/ci_modo.py decidir
+
+  # Secrets: in every run, whatever the change.
+  protecao:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: "${{ github.event.pull_request.head.sha || github.sha }}", fetch-depth: 0}
+      # The binary, not the action: the action reads only part of a PR, and nothing on a tag.
+      - name: Secrets in the whole history
+        env:
+          VERSAO: "8.30.1" # changes together with the checksum
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${VERSAO}/gitleaks_${VERSAO}_linux_x64.tar.gz"
+          echo "$SHA256  gitleaks.tgz" | sha256sum -c
+          tar -xzf gitleaks.tgz gitleaks
+          cd "$OLDPWD"
+          "$RUNNER_TEMP/gitleaks" git --no-color --redact --exit-code 1 . 2>&1 | tee "$RUNNER_TEMP/gitleaks.log"
+          grep -Eq '(^|[^0-9])[1-9][0-9]* commits scanned' "$RUNNER_TEMP/gitleaks.log" ||
+            { echo "gitleaks scanned no commit"; exit 1; }
+
+  # Known vulnerabilities in the dependencies. ci_modo.py says when; the result is never reused.
+  cve:
+    needs: modo
+    if: needs.modo.outputs.cve == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: "${{ github.event.pull_request.head.sha || github.sha }}"}
+      - run: python3 .github/test_ci_cve.py
+      - run: python3 .github/ci_cve.py
+
+  testes:
+    needs: modo
+    if: needs.modo.outputs.testes != 'false' # empty is a lost answer: runs everything
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+    env: {PERNA: ubuntu-24.04-gcc-14, CC: gcc-14, CXX: g++-14, EXTRAS: g++-14}
+    # The same steps build every distribution of `fechamento`; `env` carries the differences.
+    steps: &compilar
+      # git before the checkout, or there is no repository; new keyrings before anything else, or
+      # a pinned Arch image stops accepting the packages signed after it was made.
+      - name: Bootstrap
+        run: |
+          . /etc/os-release
+          case "$ID" in
+            ubuntu | debian | linuxmint) apt-get update -qq && apt-get install -y -qq git ca-certificates ;;
+            fedora | rocky) dnf install -y -q git tar ;;
+            opensuse-tumbleweed) zypper -n install git tar gzip gawk ;; # else the busybox one, which conflicts
+            arch | cachyos | manjaro)
+              mapfile -t chaves < <(pacman -Qq | grep -e '-keyring$')
+              pacman -Sy --noconfirm --needed "${chaves[@]}" && pacman -Su --noconfirm --needed git ;;
+            *) echo "unknown distribution: $ID"; exit 1 ;;
+          esac
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: "${{ github.event.pull_request.head.sha || github.sha }}"}
+      - name: Dependencies
+        env: {DEBIAN_FRONTEND: noninteractive}
+        run: |
+          . /etc/os-release
+          read -ra extras <<< "$EXTRAS"
+          case "$ID" in
+            ubuntu | debian | linuxmint)
+              apt-get install -y -qq ccache cmake ninja-build gcc g++ pkg-config file unzip zstd \
+                qt6-base-dev libqt6charts6-dev libqt6opengl6-dev qt6-tools-dev qt6-tools-dev-tools \
+                qt6-l10n-tools libcfitsio-dev libfftw3-dev libarchive-dev zlib1g-dev libraw-dev \
+                libgl1-mesa-dev libxkbcommon-dev "${extras[@]}" ;;
+            fedora)
+              dnf install -y -q ccache cmake ninja-build gcc-c++ pkgconf-pkg-config file unzip \
+                qt6-qtbase-devel qt6-qtcharts-devel qt6-qttools-devel cfitsio-devel fftw-devel \
+                libarchive-devel zlib-devel LibRaw-devel mesa-libGL-devel libxkbcommon-devel \
+                "${extras[@]}" ;;
+            rocky)
+              dnf install -y -q epel-release dnf-plugins-core
+              dnf config-manager --set-enabled crb
+              dnf install -y -q ccache cmake ninja-build gcc-toolset-13-gcc-c++ pkgconf-pkg-config \
+                file unzip qt6-qtbase-devel qt6-qtcharts-devel qt6-qttools-devel cfitsio-devel \
+                fftw-devel libarchive-devel zlib-devel LibRaw-devel mesa-libGL-devel \
+                libxkbcommon-devel
+              echo BASH_ENV=/opt/rh/gcc-toolset-13/enable >> "$GITHUB_ENV" ;; # GCC 13 in every step
+            opensuse-tumbleweed)
+              zypper -n install ccache cmake ninja gcc gcc-c++ pkg-config file unzip zstd \
+                qt6-base-devel qt6-charts-devel qt6-opengl-devel qt6-tools-devel cfitsio-devel \
+                fftw3-devel libarchive-devel libraw-devel Mesa-libGL-devel libxkbcommon-devel ;;
+            arch | cachyos | manjaro)
+              pacman -S --noconfirm --needed ccache cmake ninja gcc pkgconf file unzip qt6-base \
+                qt6-charts qt6-tools cfitsio fftw libarchive libraw mesa libxkbcommon "${extras[@]}" ;;
+          esac
+      # Sources of the libraries that CMake downloads, and compiled objects. One set per
+      # distribution: each one has its own compiler.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/_deps
+          key: deps-${{ env.PERNA }}-${{ hashFiles('cmake/dependencies.cmake', 'cmake/patches/**', 'originals/**') }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/ccache
+          key: ccache-${{ env.PERNA }}-${{ github.event.pull_request.head.sha || github.sha }}
+          restore-keys: ccache-${{ env.PERNA }}-
+      - name: Configure
+        run: |
+          "$CXX" --version
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Tests
+        run: ctest --test-dir build --output-on-failure --no-tests=error
+      - name: Numerical audit
+        if: env.ANALISES
+        run: |
+          read -ra analises <<< "$ANALISES"
+          cmake --build build --target "${analises[@]/#/audit-}"
+      # The audit targets never fail by themselves, so that a person always gets the full report.
+      # Here a finding, a missing report or a tool that did not finish is an error.
+      - name: Audit verdict
+        if: env.ANALISES
+        run: |
+          cd build/audit
+          falhou=0
+          erro() { echo "::error::$PERNA: $*"; falhou=1; }
+          for analise in $ANALISES; do
+            echo "== $analise"
+            case "$analise" in
+              asan)
+                r=asan_tests.txt
+                [ -s "$r" ] || { erro "$r missing"; continue; }
+                tail -n 40 "$r"
+                if grep -niE 'ERROR: (Address|LeakSanitizer|UndefinedBehavior)|runtime error:|SUMMARY: (Address|UndefinedBehavior)Sanitizer|FAILED' "$r"; then
+                  erro "sanitizer error or failed test"
+                elif ! grep -qE '^(All tests passed|test cases:)' "$r"; then
+                  erro "the suite did not reach its end under the sanitizers"
+                fi ;;
+              cppcheck)
+                r=cppcheck.xml
+                grep -q '</results>' "$r" || { erro "$r missing or cut short"; continue; }
+                if grep 'severity="error"' "$r"; then erro "cppcheck error"; fi ;;
+              clang-tidy)
+                r=clang_tidy.txt
+                [ -s "$r" ] || { erro "$r missing"; continue; }
+                if grep -E 'No compilation database found|Error while trying to load a compilation database|Traceback \(most recent call last\)|Cannot combine fixes' "$r"; then
+                  erro "clang-tidy analysed nothing"
+                fi
+                # Errors inside the downloaded libraries do not block: spdlog's bundled fmt is
+                # rejected by clang (fmtlib/fmt#4501, gabime/spdlog#3306).
+                if grep ' error: ' "$r" | grep -v '/_deps/' | sort -u; then erro "clang-tidy error in src/"; fi ;;
+              valgrind)
+                r=valgrind.xml
+                grep -q '<state>FINISHED</state>' "$r" || { erro "$r missing, or memcheck aborted"; continue; }
+                if grep -E '<kind>(Leak_DefinitelyLost|InvalidRead|InvalidWrite|InvalidFree|MismatchedFree|UninitCondition)</kind>' "$r"; then
+                  erro "valgrind error"
+                fi ;;
+              *) erro "no verdict for '$analise'" ;;
+            esac
+          done
+          exit "$falhou"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && env.ANALISES
+        with: {name: "audit-reports-${{ env.PERNA }}", path: build/audit/}
+      - run: ccache --show-stats
+
+  # Every distribution AstroFind supports, each with its own compiler and Qt. The audit runs once
+  # per toolchain: CachyOS and Manjaro install the packages of Arch, Mint the ones of Ubuntu.
+  # clang-tidy only where the clang of the distribution can parse this C++23 code. cppcheck reads
+  # only src/, so Fedora, with the version of Arch, skips it.
+  fechamento:
+    name: fechamento (${{ matrix.perna }})
+    needs: modo
+    if: needs.modo.outputs.fechamento == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - perna: fedora-44
+            imagem: fedora:44@sha256:15da97ed9aa94dd3d92c3925eb89520f6c80e07ea7ee24cba848d1f8b6912b3e
+            analises: asan valgrind clang-tidy
+            extras: libasan libubsan valgrind clang-tools-extra
+          - perna: arch
+            imagem: archlinux:latest@sha256:ff915a70e9b20e35d4bd0b596df4d5955ad252c3df03b9fcc8f71890ea5ae334
+            analises: asan valgrind cppcheck clang-tidy
+            extras: valgrind debuginfod cppcheck clang
+          - perna: ubuntu-24.04
+            imagem: ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+            analises: asan valgrind cppcheck
+            extras: valgrind cppcheck
+          - perna: debian-12
+            imagem: debian:12@sha256:b67460dbc208490b4a9bc304fbf64bdbba683ac535343686e2fe5639eeffd9e6
+            analises: asan valgrind cppcheck
+            extras: valgrind cppcheck
+          - perna: cachyos
+            imagem: cachyos/cachyos:latest@sha256:d2f8db894f5acb8e70ccbfaf75b1be5b75b050e27dbe04258e1a707c802dadbd
+          - perna: manjaro
+            imagem: manjarolinux/base:latest@sha256:bbf1f1d746f28e138eea610e140d2f28cbb5b7c5da2fbff034b883527aa604e9
+          - perna: mint-22
+            imagem: linuxmintd/mint22-amd64:latest@sha256:34ff53d1dca48a73486c3051425306421278225ae02b6d5066a3c940183cae1f
+          - perna: opensuse-tumbleweed
+            imagem: opensuse/tumbleweed:latest@sha256:d194805acb28673d81db69397762d863b3d790fccf83933ad81905d98379ad30
+          - perna: rocky-9 # gcc-toolset-13: the GCC 11 of the system has no C++23
+            imagem: rockylinux:9@sha256:03303863808e9cd79f0c58c833db3e5f9cde9f2abe16804a267b05dc54af86e4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    container: ${{ matrix.imagem }}
+    env:
+      PERNA: ${{ matrix.perna }}
+      CC: gcc
+      CXX: g++
+      EXTRAS: ${{ matrix.extras }}
+      ANALISES: ${{ matrix.analises }}
+      # Arch ships ld.so without symbols and valgrind aborts without them: it downloads them.
+      DEBUGINFOD_URLS: ${{ matrix.perna == 'arch' && 'https://debuginfod.archlinux.org' || '' }}
+    steps: *compilar
+
+  final:
+    needs: [modo, protecao, cve, testes, fechamento]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: "${{ github.event.pull_request.head.sha || github.sha }}"}
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 .github/ci_modo.py conferir

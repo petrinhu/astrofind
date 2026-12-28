@@ -969,9 +969,9 @@ Runs all four tools. The reports go to `build/audit/`:
 | `asan_tests.txt` | Configures `build_asan/` with `ASTROFIND_ASAN=ON`, builds and runs `astrofind_tests` | Memory errors and undefined behaviour at run time | `audit-asan` |
 
 - A missing tool is skipped, with a hint of the package to install.
-- In CI (`audit.yml`, on GitHub-hosted `ubuntu-24.04` runners, one container per distro) the
-  same audit runs on Fedora 44, CachyOS, Arch, Ubuntu 24.04 and Debian 12, for every push and
-  pull request to `main`, on release tags (`v*`) and on manual runs.
+- In CI (`ci.yml`, one container per distro) the same audit runs on Fedora 44 (without cppcheck),
+  Arch, Ubuntu 24.04 and Debian 12 (the last two without clang-tidy): by hand before the merge, and
+  on `main` and release tags (`v*`) unless the same code already passed.
 
 🇧🇷 **Português**
 *Resumindo: um comando roda quatro ferramentas caçadoras de bugs e grava os relatórios numa pasta.*
@@ -989,9 +989,9 @@ Roda as quatro ferramentas. Os relatórios vão para `build/audit/`:
 | `asan_tests.txt` | Configura `build_asan/` com `ASTROFIND_ASAN=ON`, compila e roda `astrofind_tests` | Erros de memória e comportamento indefinido em execução | `audit-asan` |
 
 - Uma ferramenta ausente é pulada, com a dica do pacote a instalar.
-- Na CI (`audit.yml`, em runners `ubuntu-24.04` hospedados pelo GitHub, um container por
-  distro), a mesma auditoria roda em Fedora 44, CachyOS, Arch, Ubuntu 24.04 e Debian 12, em todo
-  push e pull request para `main`, em tags de release (`v*`) e em execuções manuais.
+- Na CI (`ci.yml`, um container por distro), a mesma auditoria roda em Fedora 44 (sem cppcheck),
+  Arch, Ubuntu 24.04 e Debian 12 (os dois últimos sem clang-tidy): à mão antes do merge, e na `main` e
+  nas tags de release (`v*`) se o mesmo código ainda não passou.
 
 ### 4.4 Where things live / Onde as coisas ficam
 

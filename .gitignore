@@ -67,6 +67,7 @@ warnings_gcc.txt
 
 # Claude Code session data
 .claude/
+.worktrees/
 
 # Reference implementations (local study copies, not part of repo)
 semelhantes/

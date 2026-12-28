@@ -10,8 +10,8 @@
 [![Release](https://img.shields.io/github/v/release/petrinhu/astrofind?color=orange&label=release)](https://github.com/petrinhu/astrofind/releases/latest)
 [![Installers](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/release.yml?event=push&label=installers&logo=githubactions&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/release.yml)
 [![Downloads](https://img.shields.io/github/downloads/petrinhu/astrofind/total?color=informational)](https://github.com/petrinhu/astrofind/releases)
-[![CI](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/build.yml?branch=main&label=CI&logo=githubactions&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/build.yml)
-[![Audit](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/audit.yml?branch=main&label=audit&logo=githubactions&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/audit.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/ci.yml)
+[![Audit](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/ci.yml?branch=main&label=audit&logo=githubactions&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/ci.yml)
 
 <!-- Stack -->
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-00599C?logo=cplusplus&logoColor=white)](https://en.cppreference.com/w/cpp/23)
@@ -21,24 +21,24 @@
 
 <!-- Quality -->
 [![Tests](https://img.shields.io/badge/tests-passing-brightgreen)](#testing--testes)
-[![ASan/UBSan](https://img.shields.io/badge/ASan%2FUBSan-clean-success)](.github/workflows/audit.yml)
-[![cppcheck](https://img.shields.io/badge/cppcheck-clean-success)](.github/workflows/audit.yml)
-[![clang-tidy](https://img.shields.io/badge/clang--tidy-checked-success)](.github/workflows/audit.yml)
-[![Secret scan](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/secret-scan.yml?branch=main&label=gitleaks)](https://github.com/petrinhu/astrofind/actions/workflows/secret-scan.yml)
+[![ASan/UBSan](https://img.shields.io/badge/ASan%2FUBSan-clean-success)](.github/workflows/ci.yml)
+[![cppcheck](https://img.shields.io/badge/cppcheck-clean-success)](.github/workflows/ci.yml)
+[![clang-tidy](https://img.shields.io/badge/clang--tidy-checked-success)](.github/workflows/ci.yml)
+[![Secret scan](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/ci.yml?branch=main&label=gitleaks)](https://github.com/petrinhu/astrofind/actions/workflows/ci.yml)
 [![SBOM](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/sbom.yml?branch=main&label=SBOM)](https://github.com/petrinhu/astrofind/actions/workflows/sbom.yml)
 
-<!-- QA matrix, validated distros: live CI status on main (green "passing" = build + tests OK); Fedora and CachyOS run in the audit matrix -->
-[![Ubuntu](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/qa-ubuntu-24.yml?branch=main&label=Ubuntu%2024.04&logo=ubuntu&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/qa-ubuntu-24.yml)
-[![Debian](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/qa-debian-12.yml?branch=main&label=Debian%2012&logo=debian&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/qa-debian-12.yml)
-[![Fedora](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/audit.yml?branch=main&label=Fedora%2044&logo=fedora&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/audit.yml)
-[![CachyOS](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/audit.yml?branch=main&label=CachyOS)](https://github.com/petrinhu/astrofind/actions/workflows/audit.yml)
-[![Arch Linux](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/qa-arch.yml?branch=main&label=Arch%20Linux&logo=archlinux&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/qa-arch.yml)
-[![Manjaro](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/qa-manjaro.yml?branch=main&label=Manjaro&logo=manjaro&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/qa-manjaro.yml)
-[![openSUSE](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/qa-opensuse-tw.yml?branch=main&label=openSUSE%20Tumbleweed&logo=opensuse&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/qa-opensuse-tw.yml)
-[![Rocky Linux](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/qa-rocky-9.yml?branch=main&label=Rocky%20Linux%209&logo=rockylinux&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/qa-rocky-9.yml)
-[![Linux Mint](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/qa-mint-22.yml?branch=main&label=Linux%20Mint%2022&logo=linuxmint&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/qa-mint-22.yml)
-[![Pop!_OS](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/qa-pop-os-22.yml?branch=main&label=Pop!_OS%20%2824.04%20base%29&logo=popos&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/qa-pop-os-22.yml)
-[![Zorin OS](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/qa-zorin-17.yml?branch=main&label=Zorin%20OS%20%2824.04%20base%29)](https://github.com/petrinhu/astrofind/actions/workflows/qa-zorin-17.yml)
+<!-- QA matrix, validated distros: live CI status on main (green "passing" = build + tests OK); every badge shows the result of ci.yml as a whole -->
+[![Ubuntu](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/ci.yml?branch=main&label=Ubuntu%2024.04&logo=ubuntu&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/ci.yml)
+[![Debian](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/ci.yml?branch=main&label=Debian%2012&logo=debian&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/ci.yml)
+[![Fedora](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/ci.yml?branch=main&label=Fedora%2044&logo=fedora&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/ci.yml)
+[![CachyOS](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/ci.yml?branch=main&label=CachyOS)](https://github.com/petrinhu/astrofind/actions/workflows/ci.yml)
+[![Arch Linux](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/ci.yml?branch=main&label=Arch%20Linux&logo=archlinux&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/ci.yml)
+[![Manjaro](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/ci.yml?branch=main&label=Manjaro&logo=manjaro&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/ci.yml)
+[![openSUSE](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/ci.yml?branch=main&label=openSUSE%20Tumbleweed&logo=opensuse&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/ci.yml)
+[![Rocky Linux](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/ci.yml?branch=main&label=Rocky%20Linux%209&logo=rockylinux&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/ci.yml)
+[![Linux Mint](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/ci.yml?branch=main&label=Linux%20Mint%2022&logo=linuxmint&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/ci.yml)
+[![Pop!_OS](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/ci.yml?branch=main&label=Pop!_OS%20%2824.04%20base%29&logo=popos&logoColor=white)](https://github.com/petrinhu/astrofind/actions/workflows/ci.yml)
+[![Zorin OS](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/ci.yml?branch=main&label=Zorin%20OS%20%2824.04%20base%29)](https://github.com/petrinhu/astrofind/actions/workflows/ci.yml)
 
 <!-- Community -->
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
@@ -86,8 +86,8 @@ result as an **ADES** report (Astrometry Data Exchange Standard, the XML/PSV for
 MPC requires for submissions).
 
 > **⚠️ Validate before you submit.** The test suite passes on 11 Linux distributions and
-> the numerical audit (ASan/UBSan, Valgrind, cppcheck, clang-tidy) runs on every pull
-> request, but an end-to-end validation against real observatory images is still to be
+> the numerical audit (ASan/UBSan, Valgrind, cppcheck, clang-tidy) runs before every
+> merge, but an end-to-end validation against real observatory images is still to be
 > published, and a few audit items are open (see [`TODO.md`](TODO.md)). Check astrometry,
 > photometry and the ADES report independently before submitting to the MPC. Real-world
 > test reports are very welcome; see [Contributing](#contributing--contribuindo).
@@ -107,8 +107,8 @@ relatório **ADES** (Astrometry Data Exchange Standard, o formato XML/PSV exigid
 para submissões).
 
 > **⚠️ Valide antes de submeter.** A suíte de testes passa em 11 distribuições Linux e a
-> auditoria numérica (ASan/UBSan, Valgrind, cppcheck, clang-tidy) roda em todo pull
-> request, mas uma validação ponta a ponta com imagens reais de observatório ainda não foi
+> auditoria numérica (ASan/UBSan, Valgrind, cppcheck, clang-tidy) roda antes de todo
+> merge, mas uma validação ponta a ponta com imagens reais de observatório ainda não foi
 > publicada, e alguns itens da auditoria seguem abertos (veja [`TODO.md`](TODO.md)).
 > Confira astrometria, fotometria e o relatório ADES de forma independente antes de
 > submeter ao MPC. Relatos de testes com dados reais são muito bem-vindos; veja
@@ -447,10 +447,11 @@ ver [`NOTICE`](NOTICE). Nomes exatos de pacotes por distribuição: ver
 ```
 
 The suites have **about 260 core test cases and 30 UI test cases**, all passing in CI on
-the 11 distributions in the badges above. `audit.yml` rebuilds everything with ASan + UBSan
-(LeakSanitizer on) and also runs cppcheck, clang-tidy and Valgrind, on Fedora 44,
-CachyOS, Arch, Ubuntu 24.04 and Debian 12, for every push and pull request to `main` and
-every release tag. Locally: `cmake --build build --target audit` (reports in `build/audit/`).
+the 11 distributions in the badges above. In a pull request `ci.yml` runs them on Ubuntu 24.04
+only. The full run (started by hand before the merge, and automatic on `main` and release tags
+unless the same code already passed it) covers every distribution, rebuilds everything with
+ASan + UBSan (LeakSanitizer on) and runs Valgrind on Fedora 44, Arch, Ubuntu 24.04 and Debian 12,
+cppcheck on Arch, Ubuntu and Debian, and clang-tidy on Fedora and Arch. Locally: `cmake --build build --target audit` (reports in `build/audit/`).
 See [`AUDIT_FIND.md`](AUDIT_FIND.md) for the audit trail and [`TODO.md`](TODO.md) for the
 open items.
 
@@ -465,10 +466,11 @@ open items.
 ```
 
 As suítes têm **cerca de 260 casos de teste do núcleo e 30 casos de UI**, todos passando
-no CI nas 11 distribuições dos badges acima. O `audit.yml` recompila tudo com ASan + UBSan
-(LeakSanitizer ligado) e roda também cppcheck, clang-tidy e Valgrind, em Fedora 44,
-CachyOS, Arch, Ubuntu 24.04 e Debian 12, em todo push e pull request para a `main` e em
-toda tag de release. Localmente: `cmake --build build --target audit` (relatórios em
+no CI nas 11 distribuições dos badges acima. Num pull request o `ci.yml` roda só no Ubuntu 24.04.
+A rodada completa (pedida à mão antes do merge, e automática na `main` e nas tags de release,
+salvo se o mesmo código já passou nela) cobre todas as distribuições, recompila tudo com
+ASan + UBSan (LeakSanitizer ligado) e roda Valgrind em Fedora 44, Arch, Ubuntu 24.04 e Debian 12,
+cppcheck em Arch, Ubuntu e Debian, e clang-tidy em Fedora e Arch. Localmente: `cmake --build build --target audit` (relatórios em
 `build/audit/`). Veja [`AUDIT_FIND.md`](AUDIT_FIND.md) para o histórico da auditoria e o
 [`TODO.md`](TODO.md) para os itens abertos.
 

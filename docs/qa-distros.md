@@ -35,8 +35,9 @@ the automated tests.
 
 All automated distro QA jobs run as GitHub Actions workflows ("workflow" = an
 automated recipe of steps that runs on a trigger, e.g. every push), each in a
-dedicated file under `.github/workflows/qa-<distro>.yml`. The workflows are
-independent and run **in parallel** on every push and pull request, each with its
+dedicated leg of `.github/workflows/ci.yml`. The workflows are
+independent and run **in parallel** in the full run (before the merge, on `main` and
+on release tags; a pull request runs Ubuntu 24.04 only), each with its
 own complete, verbose log in the GitHub Actions UI.
 
 Each job:
@@ -58,15 +59,14 @@ This level of verbosity is intentional: when a distro-specific failure occurs,
 the full context is immediately visible in the log without having to re-run
 with extra flags.
 
-**Numerical audit matrix (`audit.yml`):**
+**Numerical audit matrix (`ci.yml`):**
 
-Separately from the QA jobs, the numerical audit (ASan/UBSan build + tests,
-cppcheck, clang-tidy, Valgrind, see `cmake/audit.cmake`) runs on every push and
-pull request to `main`, on release tags and on manual runs, on GitHub-hosted
-`ubuntu-24.04` runners, as a matrix of five containers:
-`fedora:44` (the development distro), `cachyos/cachyos:latest` (official CachyOS
-image, CachyOS repositories and toolchain), `archlinux:latest`, `ubuntu:24.04` and
-`debian:12`. Arch and CachyOS ship a stripped `ld.so`, so the job sets
+The numerical audit (ASan/UBSan build + tests, cppcheck, clang-tidy, Valgrind, see
+`cmake/audit.cmake`) runs in the same full run, in four of its containers:
+`fedora:44` (the development distro, without cppcheck), `archlinux:latest`,
+`ubuntu:24.04` and `debian:12` (the last two without clang-tidy). CachyOS
+(`cachyos/cachyos:latest`) installs the packages of Arch, so it only builds and runs
+the tests. Arch ships a stripped `ld.so`, so the job sets
 `DEBUGINFOD_URLS` for Valgrind; the per-distro reports are uploaded as build
 artifacts.
 
@@ -84,9 +84,10 @@ conhecidos, e o que é e não é validado pelos testes automatizados.
 
 Todos os jobs de QA de distro automatizados rodam como workflows do GitHub
 Actions ("workflow" = uma receita automatizada de passos que roda a partir de um
-gatilho, ex.: a cada push), cada um num arquivo dedicado em
-`.github/workflows/qa-<distro>.yml`. Os workflows são independentes e rodam **em
-paralelo** a cada push e pull request, cada um com seu próprio log completo e
+gatilho, ex.: a cada push), cada um numa perna dedicada de
+`.github/workflows/ci.yml`. Os workflows são independentes e rodam **em
+paralelo** na rodada completa (antes do merge, na `main` e nas tags de release; um pull
+request roda só o Ubuntu 24.04), cada um com seu próprio log completo e
 detalhado na interface do GitHub Actions.
 
 Cada job:
@@ -110,15 +111,14 @@ Esse nível de verbosidade é intencional: quando ocorre uma falha específica d
 distro, o contexto completo fica imediatamente visível no log, sem precisar
 rodar de novo com flags extras.
 
-**Matriz de auditoria numérica (`audit.yml`):**
+**Matriz de auditoria numérica (`ci.yml`):**
 
-Separada dos jobs de QA, a auditoria numérica (build e testes com ASan/UBSan,
-cppcheck, clang-tidy, Valgrind, ver `cmake/audit.cmake`) roda em todo push e pull
-request para a `main`, nas tags de release e em execuções manuais, em runners
-`ubuntu-24.04` hospedados pelo GitHub, como uma matriz de cinco containers:
-`fedora:44` (a distro de desenvolvimento), `cachyos/cachyos:latest` (imagem oficial do
-CachyOS, com repositórios e toolchain do CachyOS), `archlinux:latest`, `ubuntu:24.04`
-e `debian:12`. Arch e CachyOS trazem o `ld.so` sem símbolos, então o job define
+A auditoria numérica (build e testes com ASan/UBSan, cppcheck, clang-tidy, Valgrind, ver
+`cmake/audit.cmake`) roda na mesma rodada completa, em quatro dos containers:
+`fedora:44` (a distro de desenvolvimento, sem cppcheck), `archlinux:latest`,
+`ubuntu:24.04` e `debian:12` (os dois últimos sem clang-tidy). O CachyOS
+(`cachyos/cachyos:latest`) instala os pacotes do Arch, então só compila e roda os
+testes. O Arch traz o `ld.so` sem símbolos, então o job define
 `DEBUGINFOD_URLS` para o Valgrind; os relatórios de cada distro são publicados como
 artefatos.
 
@@ -188,7 +188,7 @@ desktop):
 
 ### 🇬🇧 English
 
-**Workflow file:** `.github/workflows/build.yml` (primary CI job)
+**Workflow file:** `.github/workflows/ci.yml` (primary CI job)
 
 **Docker image:** `ubuntu:24.04`, official Canonical image, updated weekly.
 
@@ -197,7 +197,7 @@ desktop):
 **Qt6 availability:** Qt 6.4.2 in the `noble` (24.04) repos. All required modules
 (`qt6-base-dev`, `libqt6charts6-dev`, `libqt6opengl6-dev`) are available.
 
-**GCC version:** GCC 13.3 (default in Ubuntu 24.04); `build.yml` installs
+**GCC version:** GCC 13.3 (default in Ubuntu 24.04); `ci.yml` installs
 `gcc-14`/`g++-14` and builds with them.
 
 **Required packages:**
@@ -254,7 +254,7 @@ Both are sufficient.
 
 ### 🇧🇷 Português
 
-**Arquivo de workflow:** `.github/workflows/build.yml` (job de CI primário)
+**Arquivo de workflow:** `.github/workflows/ci.yml` (job de CI primário)
 
 **Imagem Docker:** `ubuntu:24.04`, imagem oficial da Canonical, atualizada
 semanalmente.
@@ -265,7 +265,7 @@ semanalmente.
 módulos obrigatórios (`qt6-base-dev`, `libqt6charts6-dev`,
 `libqt6opengl6-dev`) estão disponíveis.
 
-**Versão do GCC:** GCC 13.3 (padrão no Ubuntu 24.04); o `build.yml` instala
+**Versão do GCC:** GCC 13.3 (padrão no Ubuntu 24.04); o `ci.yml` instala
 `gcc-14`/`g++-14` e compila com eles.
 
 **Pacotes obrigatórios:**
@@ -328,7 +328,7 @@ padrões do Ubuntu 24.04; a execução verificada abaixo mostra Qt 6.4.2 e GCC
 
 ### 🇬🇧 English
 
-**Workflow file:** `.github/workflows/qa-debian-12.yml`
+**Workflow file:** `.github/workflows/ci.yml` (job `fechamento (debian-12)`)
 
 **Docker image:** `debian:12`, official Debian image from Docker Hub.
 
@@ -394,7 +394,7 @@ libgl1-mesa-dev libxkbcommon-dev
 
 ### 🇧🇷 Português
 
-**Arquivo de workflow:** `.github/workflows/qa-debian-12.yml`
+**Arquivo de workflow:** `.github/workflows/ci.yml` (job `fechamento (debian-12)`)
 
 **Imagem Docker:** `debian:12`, imagem oficial do Debian no Docker Hub.
 
@@ -464,7 +464,7 @@ libgl1-mesa-dev libxkbcommon-dev
 
 ### 🇬🇧 English
 
-**Workflow file:** `.github/workflows/qa-arch.yml`
+**Workflow file:** `.github/workflows/ci.yml` (job `fechamento (arch)`)
 
 **Docker image:** `archlinux:latest`, official Arch Linux image, updated
 continuously from the official Arch repos. Reflects the current
@@ -530,7 +530,7 @@ cfitsio fftw libarchive
 
 ### 🇧🇷 Português
 
-**Arquivo de workflow:** `.github/workflows/qa-arch.yml`
+**Arquivo de workflow:** `.github/workflows/ci.yml` (job `fechamento (arch)`)
 
 **Imagem Docker:** `archlinux:latest`, imagem oficial do Arch Linux,
 atualizada continuamente a partir dos repositórios oficiais do Arch. Reflete o
@@ -599,7 +599,7 @@ cfitsio fftw libarchive
 
 ### 🇬🇧 English
 
-**Workflow file:** `.github/workflows/qa-manjaro.yml`
+**Workflow file:** `.github/workflows/ci.yml` (job `fechamento (manjaro)`)
 
 **Docker image:** `manjarolinux/base`, official minimal image maintained by
 the Manjaro team on Docker Hub. Uses Manjaro's own repository branch, held ~2
@@ -684,11 +684,11 @@ so nothing is skipped.)
   `actions/cache@v4`. GitHub will enforce Node.js 24 by default from
   2026-06-02.
 
-**Status:** Passing (item 55.4), runs on every push to `main` and `develop`.
+**Status:** Passing (item 55.4), runs in the full run.
 
 ### 🇧🇷 Português
 
-**Arquivo de workflow:** `.github/workflows/qa-manjaro.yml`
+**Arquivo de workflow:** `.github/workflows/ci.yml` (job `fechamento (manjaro)`)
 
 **Imagem Docker:** `manjarolinux/base`, imagem mínima oficial mantida pela
 equipe do Manjaro no Docker Hub. Usa a branch de repositório própria do
@@ -781,7 +781,7 @@ reais em `/tmp/fits_test/`: as fixtures são sintetizadas em disco por
   `actions/checkout@v4` e `actions/cache@v4`. O GitHub vai exigir Node.js 24
   por padrão a partir de 2026-06-02.
 
-**Status:** Aprovado (item 55.4), roda a cada push para `main` e `develop`.
+**Status:** Aprovado (item 55.4), roda na rodada completa.
 
 ---
 
@@ -789,7 +789,7 @@ reais em `/tmp/fits_test/`: as fixtures são sintetizadas em disco por
 
 ### 🇬🇧 English
 
-**Workflow file:** `.github/workflows/qa-mint-22.yml`
+**Workflow file:** `.github/workflows/ci.yml` (job `fechamento (mint-22)`)
 
 **Docker image:** `linuxmintd/mint22-amd64`, maintained by the Linux Mint
 project on Docker Hub. Based on Ubuntu 24.04 (Noble Nombat), Mint's upstream
@@ -841,7 +841,7 @@ does not maintain its own Qt packages; it inherits them from Ubuntu.
 
 ### 🇧🇷 Português
 
-**Arquivo de workflow:** `.github/workflows/qa-mint-22.yml`
+**Arquivo de workflow:** `.github/workflows/ci.yml` (job `fechamento (mint-22)`)
 
 **Imagem Docker:** `linuxmintd/mint22-amd64`, mantida pelo projeto Linux Mint
 no Docker Hub. Baseada no Ubuntu 24.04 (Noble Nombat), o upstream do Mint para
@@ -897,7 +897,7 @@ a versão 22.
 
 ### 🇬🇧 English
 
-**Workflow file:** `.github/workflows/qa-opensuse-tw.yml`
+**Workflow file:** `.github/workflows/ci.yml` (job `fechamento (opensuse-tumbleweed)`)
 
 **Docker image:** `opensuse/tumbleweed`, official image maintained by the
 openSUSE project. Tumbleweed is a rolling release; the image tracks the
@@ -957,7 +957,7 @@ cfitsio-devel fftw3-devel libarchive-devel
 
 ### 🇧🇷 Português
 
-**Arquivo de workflow:** `.github/workflows/qa-opensuse-tw.yml`
+**Arquivo de workflow:** `.github/workflows/ci.yml` (job `fechamento (opensuse-tumbleweed)`)
 
 **Imagem Docker:** `opensuse/tumbleweed`, imagem oficial mantida pelo projeto
 openSUSE. Tumbleweed é rolling release; a imagem acompanha o snapshot atual.
@@ -1024,12 +1024,11 @@ cfitsio-devel fftw3-devel libarchive-devel
 
 ### 🇬🇧 English
 
-**Workflow file:** `.github/workflows/qa-pop-os-22.yml`
+**Workflow file:** `.github/workflows/ci.yml` (job `fechamento (ubuntu-24.04)`)
 
 **Docker image:** There is no official Pop!_OS Docker image from System76. The
-image used is `ubuntu:24.04`, with no System76 PPA. The workflow file keeps
-its historical name (`qa-pop-os-22.yml`), but its job name, comments and log
-banner say what it really is (AUD-CI-6): an **Ubuntu 24.04 base standing in
+image used is `ubuntu:24.04`, with no System76 PPA. It has no job
+of its own: the Ubuntu 24.04 one stands for it (AUD-CI-6), an **Ubuntu 24.04 base standing in
 for Pop!_OS**, not Pop!_OS and not a 22.04 base. It validates the
 Ubuntu-family toolchain, not Pop!_OS itself.
 
@@ -1098,12 +1097,11 @@ own.
 
 ### 🇧🇷 Português
 
-**Arquivo de workflow:** `.github/workflows/qa-pop-os-22.yml`
+**Arquivo de workflow:** `.github/workflows/ci.yml` (job `fechamento (ubuntu-24.04)`)
 
 **Imagem Docker:** Não existe imagem Docker oficial do Pop!_OS pelo System76.
-A imagem usada é `ubuntu:24.04`, sem PPA do System76. O arquivo de workflow
-mantém o nome histórico (`qa-pop-os-22.yml`), mas o nome do job, os
-comentários e o banner do log dizem o que ele realmente é (AUD-CI-6): uma
+A imagem usada é `ubuntu:24.04`, sem PPA do System76. Não há job
+próprio: o do Ubuntu 24.04 o representa (AUD-CI-6), uma
 **base Ubuntu 24.04 no lugar do Pop!_OS**, não o Pop!_OS e não uma base
 22.04. Ela valida o toolchain da família Ubuntu, não o Pop!_OS em si.
 
@@ -1176,7 +1174,7 @@ por conta própria.
 
 ### 🇬🇧 English
 
-**Workflow file:** `.github/workflows/qa-rocky-9.yml`
+**Workflow file:** `.github/workflows/ci.yml` (job `fechamento (rocky-9)`)
 
 **Docker image:** `rockylinux:9`, official Rocky Linux image from Docker Hub,
 maintained by the Rocky Linux project.
@@ -1255,7 +1253,7 @@ gcc-toolset-13`.
 
 ### 🇧🇷 Português
 
-**Arquivo de workflow:** `.github/workflows/qa-rocky-9.yml`
+**Arquivo de workflow:** `.github/workflows/ci.yml` (job `fechamento (rocky-9)`)
 
 **Imagem Docker:** `rockylinux:9`, imagem oficial do Rocky Linux no Docker
 Hub, mantida pelo projeto Rocky Linux.
@@ -1342,12 +1340,11 @@ enable gcc-toolset-13`.
 
 ### 🇬🇧 English
 
-**Workflow file:** `.github/workflows/qa-zorin-17.yml`
+**Workflow file:** `.github/workflows/ci.yml` (job `fechamento (ubuntu-24.04)`)
 
 **Docker image:** There is no official Zorin OS Docker image from Zorin
-Group. The image used is `ubuntu:24.04`. The workflow file keeps its
-historical name (`qa-zorin-17.yml`), but its job name, comments and log banner
-say what it really is (AUD-CI-6): an **Ubuntu 24.04 base standing in for
+Group. The image used is `ubuntu:24.04`. It has no job of its
+own: the Ubuntu 24.04 one stands for it (AUD-CI-6), an **Ubuntu 24.04 base standing in for
 Zorin OS 17**, not Zorin and not a 22.04 base.
 
 > **Limitation:** Zorin OS 17 is based on Ubuntu 22.04 LTS, whose archive
@@ -1404,12 +1401,11 @@ a stand-in for Zorin OS users who have Qt 6.4+, not a test of Zorin OS 17.
 
 ### 🇧🇷 Português
 
-**Arquivo de workflow:** `.github/workflows/qa-zorin-17.yml`
+**Arquivo de workflow:** `.github/workflows/ci.yml` (job `fechamento (ubuntu-24.04)`)
 
 **Imagem Docker:** Não existe imagem Docker oficial do Zorin OS pelo Zorin
-Group. A imagem usada é `ubuntu:24.04`. O arquivo de workflow mantém o nome
-histórico (`qa-zorin-17.yml`), mas o nome do job, os comentários e o banner do
-log dizem o que ele realmente é (AUD-CI-6): uma **base Ubuntu 24.04 no lugar
+Group. A imagem usada é `ubuntu:24.04`. Não há job próprio: o do
+Ubuntu 24.04 o representa (AUD-CI-6), uma **base Ubuntu 24.04 no lugar
 do Zorin OS 17**, não o Zorin e não uma base 22.04.
 
 > **Limitação:** o Zorin OS 17 é baseado no Ubuntu 22.04 LTS, cujo arquivo
@@ -1483,7 +1479,7 @@ Zorin OS 17.
 | Pop!_OS 22.04 | `ubuntu:24.04` | -- | Stand-in: Ubuntu 24.04 base, not 22.04 (AUD-CI-6) |
 | Zorin OS 17 | `ubuntu:24.04` | -- | Stand-in: Ubuntu 24.04 base, not 22.04 (AUD-CI-6) |
 | Fedora 44 (audit) | `fedora:44` | Fedora project | Official |
-| CachyOS (audit) | `cachyos/cachyos:latest` | CachyOS team | Official |
+| CachyOS | `cachyos/cachyos:latest` | CachyOS team | Official |
 
 ### 🇧🇷 Português
 
@@ -1499,7 +1495,7 @@ Zorin OS 17.
 | Pop!_OS 22.04 | `ubuntu:24.04` | -- | Substituto: base Ubuntu 24.04, não 22.04 (AUD-CI-6) |
 | Zorin OS 17 | `ubuntu:24.04` | -- | Substituto: base Ubuntu 24.04, não 22.04 (AUD-CI-6) |
 | Fedora 44 (auditoria) | `fedora:44` | Projeto Fedora | Oficial |
-| CachyOS (auditoria) | `cachyos/cachyos:latest` | Equipe CachyOS | Oficial |
+| CachyOS | `cachyos/cachyos:latest` | Equipe CachyOS | Oficial |
 
 ---
 

@@ -92,7 +92,7 @@ references to §4-§10 below stay valid.
 --------------------------------------------------------------------
 4. cfitsio and CCfits — FITS I/O (bundled or system package)
 --------------------------------------------------------------------
-Component:   cfitsio 4.6.3 (github.com/HEASARC/cfitsio) and
+Component:   cfitsio 4.8.0 (github.com/HEASARC/cfitsio) and
              CCfits 2.7 (heasarc.gsfc.nasa.gov/fitsio/CCfits/,
              bundled as `originals/CCfits.tar.gz`)
 Copyright:   Copyright (Unpublished — all rights reserved under the

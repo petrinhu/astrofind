@@ -59,7 +59,7 @@ jobs:
       # did not change the version)
       build: ${{ steps.v.outputs.build }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Version and consistency checks
         id: v
@@ -96,7 +96,7 @@ jobs:
         if: steps.v.outputs.build == 'true'
         run: packaging/ci/source-tarball.sh dist
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: steps.v.outputs.build == 'true'
         with:
           name: source
@@ -116,14 +116,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: "RPM · Fedora 44",           image: "fedora:44",                           script: build-rpm.sh }
-          - { name: "RPM · RHEL/Rocky/Alma 9",   image: "rockylinux:9",                        script: build-rpm.sh }
-          - { name: "RPM · openSUSE Tumbleweed", image: "opensuse/tumbleweed",                 script: build-rpm.sh }
-          - { name: "DEB · Ubuntu 24.04",        image: "ubuntu:24.04",                        script: build-deb.sh }
-          - { name: "DEB · Debian 13",           image: "debian:13",                           script: build-deb.sh }
-          - { name: "Arch Linux",                image: "archlinux:latest",                    script: build-arch.sh }
-          - { name: "CachyOS",                   image: "cachyos/cachyos:latest",              script: build-arch.sh }
-          - { name: "AppImage (Debian 12 base)", image: "debian:12",                           script: build-appimage.sh }
+          - { name: "RPM · Fedora 44",           image: "fedora:44@sha256:15da97ed9aa94dd3d92c3925eb89520f6c80e07ea7ee24cba848d1f8b6912b3e",                           script: build-rpm.sh }
+          - { name: "RPM · RHEL/Rocky/Alma 9",   image: "rockylinux:9@sha256:03303863808e9cd79f0c58c833db3e5f9cde9f2abe16804a267b05dc54af86e4",                        script: build-rpm.sh }
+          - { name: "RPM · openSUSE Tumbleweed", image: "opensuse/tumbleweed@sha256:d194805acb28673d81db69397762d863b3d790fccf83933ad81905d98379ad30",                 script: build-rpm.sh }
+          - { name: "DEB · Ubuntu 24.04",        image: "ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09",                        script: build-deb.sh }
+          - { name: "DEB · Debian 13",           image: "debian:13@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c",                           script: build-deb.sh }
+          - { name: "Arch Linux",                image: "archlinux:latest@sha256:ff915a70e9b20e35d4bd0b596df4d5955ad252c3df03b9fcc8f71890ea5ae334",                    script: build-arch.sh }
+          - { name: "CachyOS",                   image: "cachyos/cachyos:latest@sha256:d2f8db894f5acb8e70ccbfaf75b1be5b75b050e27dbe04258e1a707c802dadbd",              script: build-arch.sh }
+          - { name: "AppImage (Debian 12 base)", image: "debian:12@sha256:b67460dbc208490b4a9bc304fbf64bdbba683ac535343686e2fe5639eeffd9e6",                           script: build-appimage.sh }
     steps:
       # checkout@v4 falls back to the REST API when git is missing in the
       # container; the scripts themselves need only tar/gzip to start.
@@ -132,12 +132,16 @@ jobs:
           if command -v apt-get >/dev/null; then apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates tar gzip >/dev/null
           elif command -v dnf >/dev/null; then dnf -y -q install tar gzip findutils
           elif command -v zypper >/dev/null; then zypper --non-interactive install tar gzip findutils
-          elif command -v pacman >/dev/null; then pacman -Sy --noconfirm --needed tar gzip findutils
+          elif command -v pacman >/dev/null; then
+            # Keyrings first: a pinned image does not know the keys created after it was made.
+            mapfile -t keyrings < <(pacman -Qq | grep -e '-keyring$')
+            pacman -Sy --noconfirm --needed "${keyrings[@]}"
+            pacman -S --noconfirm --needed tar gzip findutils
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: source
           path: source
@@ -154,7 +158,7 @@ jobs:
         id: art
         run: echo "name=pkg-$(echo '${{ matrix.name }}' | tr -c 'A-Za-z0-9' '-')" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ${{ steps.art.outputs.name }}
           path: out/
@@ -172,31 +176,35 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: "Fedora 44 RPM",            image: "fedora:44",           pattern: "astrofind-*.fc44.x86_64.rpm" }
-          - { name: "Rocky 9 RPM",              image: "rockylinux:9",        pattern: "astrofind-*.el9.x86_64.rpm" }
-          - { name: "openSUSE Tumbleweed RPM",  image: "opensuse/tumbleweed", pattern: "astrofind-*.opensuse-tumbleweed.x86_64.rpm" }
-          - { name: "Ubuntu 24.04 DEB",         image: "ubuntu:24.04",        pattern: "astrofind_*.ubuntu24.04_amd64.deb" }
-          - { name: "Debian 13 DEB",            image: "debian:13",           pattern: "astrofind_*.debian13_amd64.deb" }
-          - { name: "Arch package",             image: "archlinux:latest",    pattern: "astrofind-*-1-x86_64.pkg.tar.zst" }
-          - { name: "CachyOS package",          image: "cachyos/cachyos:latest", pattern: "astrofind-*-cachyos-x86_64.pkg.tar.zst" }
-          - { name: "AppImage on Debian 12",    image: "debian:12",           pattern: "AstroFind-*-x86_64.AppImage" }
-          - { name: "AppImage on Ubuntu 24.04", image: "ubuntu:24.04",        pattern: "AstroFind-*-x86_64.AppImage" }
-          - { name: "AppImage on Fedora 44",    image: "fedora:44",           pattern: "AstroFind-*-x86_64.AppImage" }
-          - { name: "AppImage on Arch Linux",   image: "archlinux:latest",    pattern: "AstroFind-*-x86_64.AppImage" }
-          - { name: "AppImage on CachyOS",      image: "cachyos/cachyos:latest", pattern: "AstroFind-*-x86_64.AppImage" }
-          - { name: "AppImage on openSUSE TW",  image: "opensuse/tumbleweed", pattern: "AstroFind-*-x86_64.AppImage" }
+          - { name: "Fedora 44 RPM",            image: "fedora:44@sha256:15da97ed9aa94dd3d92c3925eb89520f6c80e07ea7ee24cba848d1f8b6912b3e",           pattern: "astrofind-*.fc44.x86_64.rpm" }
+          - { name: "Rocky 9 RPM",              image: "rockylinux:9@sha256:03303863808e9cd79f0c58c833db3e5f9cde9f2abe16804a267b05dc54af86e4",        pattern: "astrofind-*.el9.x86_64.rpm" }
+          - { name: "openSUSE Tumbleweed RPM",  image: "opensuse/tumbleweed@sha256:d194805acb28673d81db69397762d863b3d790fccf83933ad81905d98379ad30", pattern: "astrofind-*.opensuse-tumbleweed.x86_64.rpm" }
+          - { name: "Ubuntu 24.04 DEB",         image: "ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09",        pattern: "astrofind_*.ubuntu24.04_amd64.deb" }
+          - { name: "Debian 13 DEB",            image: "debian:13@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c",           pattern: "astrofind_*.debian13_amd64.deb" }
+          - { name: "Arch package",             image: "archlinux:latest@sha256:ff915a70e9b20e35d4bd0b596df4d5955ad252c3df03b9fcc8f71890ea5ae334",    pattern: "astrofind-*-1-x86_64.pkg.tar.zst" }
+          - { name: "CachyOS package",          image: "cachyos/cachyos:latest@sha256:d2f8db894f5acb8e70ccbfaf75b1be5b75b050e27dbe04258e1a707c802dadbd", pattern: "astrofind-*-cachyos-x86_64.pkg.tar.zst" }
+          - { name: "AppImage on Debian 12",    image: "debian:12@sha256:b67460dbc208490b4a9bc304fbf64bdbba683ac535343686e2fe5639eeffd9e6",           pattern: "AstroFind-*-x86_64.AppImage" }
+          - { name: "AppImage on Ubuntu 24.04", image: "ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09",        pattern: "AstroFind-*-x86_64.AppImage" }
+          - { name: "AppImage on Fedora 44",    image: "fedora:44@sha256:15da97ed9aa94dd3d92c3925eb89520f6c80e07ea7ee24cba848d1f8b6912b3e",           pattern: "AstroFind-*-x86_64.AppImage" }
+          - { name: "AppImage on Arch Linux",   image: "archlinux:latest@sha256:ff915a70e9b20e35d4bd0b596df4d5955ad252c3df03b9fcc8f71890ea5ae334",    pattern: "AstroFind-*-x86_64.AppImage" }
+          - { name: "AppImage on CachyOS",      image: "cachyos/cachyos:latest@sha256:d2f8db894f5acb8e70ccbfaf75b1be5b75b050e27dbe04258e1a707c802dadbd", pattern: "AstroFind-*-x86_64.AppImage" }
+          - { name: "AppImage on openSUSE TW",  image: "opensuse/tumbleweed@sha256:d194805acb28673d81db69397762d863b3d790fccf83933ad81905d98379ad30", pattern: "AstroFind-*-x86_64.AppImage" }
     steps:
       - name: Bootstrap tools
         run: |
           if command -v apt-get >/dev/null; then apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates tar gzip >/dev/null
           elif command -v dnf >/dev/null; then dnf -y -q install tar gzip findutils
           elif command -v zypper >/dev/null; then zypper --non-interactive install tar gzip findutils
-          elif command -v pacman >/dev/null; then pacman -Sy --noconfirm --needed tar gzip findutils
+          elif command -v pacman >/dev/null; then
+            # Keyrings first: a pinned image does not know the keys created after it was made.
+            mapfile -t keyrings < <(pacman -Qq | grep -e '-keyring$')
+            pacman -Sy --noconfirm --needed "${keyrings[@]}"
+            pacman -S --noconfirm --needed tar gzip findutils
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: pkg-*
           merge-multiple: true
@@ -217,9 +225,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           path: artifacts
           merge-multiple: true

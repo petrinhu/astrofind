@@ -48,12 +48,13 @@ endif()
 
 if(NOT CFITSIO_FOUND_SYSTEM)
     message(STATUS "cfitsio not found on system, building from source...")
-    # AUD-SEC-2: pinned SHA (see spdlog comment above for rationale). Verified:
-    #   git ls-remote https://github.com/HEASARC/cfitsio.git refs/tags/cfitsio-4.6.3
+    # AUD-SEC-2: pinned SHA (see spdlog comment above for rationale). The tag is
+    # annotated; the SHA below is the dereferenced commit (^{}). Verified:
+    #   git ls-remote https://github.com/HEASARC/cfitsio.git refs/tags/cfitsio-4.8.0 refs/tags/cfitsio-4.8.0^{}
     FetchContent_Declare(
         cfitsio_src
         GIT_REPOSITORY https://github.com/HEASARC/cfitsio.git
-        GIT_TAG        386e719ccc5e30ca497ec2df57c4ef1de5adbc3f # cfitsio-4.6.3
+        GIT_TAG        5961dc87aafd12d8a19ff4859f929c534f6f9300 # cfitsio-4.8.0
         GIT_SHALLOW    TRUE
     )
     set(USE_PTHREADS  OFF CACHE BOOL "" FORCE)
@@ -199,7 +200,7 @@ if(NOT TARGET CCfits::CCfits)
     # AUD-CCFITS-ASAN: CCfits-2.7 vendored code has pre-existing UB
     # (HDUCreator.cxx:178, `m_hdu = &(m_parent->pHDU())` taken before the
     # primary HDU exists) that aborts every [bintable] test under our
-    # ASan/UBSan CI build (audit.yml). This disables UBSan instrumentation
+    # ASan/UBSan CI build (ci.yml). This disables UBSan instrumentation
     # ONLY for this third-party target — harmless in normal (non-sanitizer)
     # builds, and does not mask bugs in our own code.
     target_compile_options(ccfits_lib PRIVATE -fno-sanitize=undefined)
