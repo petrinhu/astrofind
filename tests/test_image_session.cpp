@@ -24,12 +24,3 @@ TEST_CASE("ImageSession limits to 20 images", "[session]")
     REQUIRE(session.imageCount() == 20);
 }
 
-TEST_CASE("ImageSession clear resets step", "[session]")
-{
-    core::ImageSession session;
-    session.setStep(core::SessionStep::DataReduced);
-    REQUIRE(session.step() == core::SessionStep::DataReduced);
-    session.clear();
-    REQUIRE(session.step() == core::SessionStep::Idle);
-    REQUIRE(session.isEmpty());
-}

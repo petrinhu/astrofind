@@ -112,18 +112,6 @@ TEST_CASE("stackImages returns one shift per input image", "[stacker]")
     REQUIRE(res->shifts.size() == imgs.size());
 }
 
-TEST_CASE("stackImages single image returns itself with zero shift", "[stacker]")
-{
-    QVector<core::FitsImage> imgs;
-    imgs.push_back(makeFlat(32, 32, 500.0f));
-
-    auto res = core::stackImages(imgs, core::StackMode::Average);
-    REQUIRE(res.has_value());
-    REQUIRE(res->shifts.size() == 1);
-    REQUIRE_THAT(res->shifts[0].x(), WithinAbs(0.0, 0.5));
-    REQUIRE_THAT(res->shifts[0].y(), WithinAbs(0.0, 0.5));
-}
-
 // ─── trackAndStack ────────────────────────────────────────────────────────────
 
 TEST_CASE("trackAndStack with zero motion is equivalent to regular stack", "[stacker]")

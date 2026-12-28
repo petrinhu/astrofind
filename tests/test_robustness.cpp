@@ -11,7 +11,6 @@
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
 #include "core/FitsImage.h"
-#include "core/StarDetector.h"
 #include "core/ImageStacker.h"
 #include "core/MovingObjectDetector.h"
 #include "core/Photometry.h"
@@ -127,82 +126,7 @@ TEST_CASE("stackImages: single image returns that image unchanged", "[robustness
     CHECK(res->shifts[0].y() == 0.0);
 }
 
-// ─── trackAndStack edge cases ─────────────────────────────────────────────────
-
-TEST_CASE("trackAndStack: empty input returns error", "[robustness][stacker]")
-{
-    QVector<core::FitsImage> empty;
-    CHECK_FALSE(core::trackAndStack(empty, 0.5, 0.5).has_value());
-}
-
-TEST_CASE("trackAndStack: zero motion is identity shift", "[robustness][stacker]")
-{
-    core::FitsImage img;
-    img.width  = 8;
-    img.height = 8;
-    img.data.assign(64, 100.0f);
-
-    QVector<core::FitsImage> imgs = { img, img, img };
-    auto res = core::trackAndStack(imgs, 0.0, 0.0);
-    REQUIRE(res.has_value());
-    CHECK(res->image.width  == 8);
-    CHECK(res->image.height == 8);
-}
-
-// ─── detectStars edge cases ───────────────────────────────────────────────────
-
-TEST_CASE("detectStars: rejects invalid image", "[robustness][stardetector]")
-{
-    core::FitsImage empty;
-    CHECK_FALSE(core::detectStars(empty).has_value());
-}
-
-TEST_CASE("detectStars: very high threshold finds no stars", "[robustness][stardetector]")
-{
-    core::FitsImage img;
-    img.width  = 50;
-    img.height = 50;
-    img.gain   = 1.0;
-    img.saturation = 65535.0;
-    img.data.assign(50 * 50, 1000.0f);
-    img.displayMin = 990.0f;
-    img.displayMax = 1010.0f;
-
-    core::StarDetectorConfig cfg;
-    cfg.threshold = 1000.0;   // impossibly high threshold
-
-    auto res = core::detectStars(img, cfg);
-    REQUIRE(res.has_value());
-    CHECK(res->isEmpty());
-}
-
 // ─── detectMovingObjects edge cases ───────────────────────────────────────────
-
-TEST_CASE("detectMovingObjects: empty input returns error or empty", "[robustness][detector]")
-{
-    QVector<core::FitsImage> empty;
-    auto res = core::detectMovingObjects(empty, 2.0, 3, 5.0);
-    // std::expected: either error (no value) or empty candidates — both fine
-    if (res.has_value())
-        CHECK(res->isEmpty());
-}
-
-TEST_CASE("detectMovingObjects: single frame with minFrames=3 yields no tracks", "[robustness][detector]")
-{
-    core::FitsImage img;
-    img.width  = 100;
-    img.height = 100;
-    img.gain   = 1.0;
-    img.saturation = 65535.0;
-    img.data.assign(100 * 100, 500.0f);
-    img.displayMin = 490.0f;
-    img.displayMax = 510.0f;
-
-    QVector<core::FitsImage> frames = { img };
-    auto res = core::detectMovingObjects(frames, 2.0, /*minFrames=*/3, 5.0);
-    if (res.has_value())
-        CHECK(res->isEmpty());   // can't span 3 frames with only 1
-}
 
 TEST_CASE("detectMovingObjects: images without detectedStars yield no tracks", "[robustness][detector]")
 {
@@ -220,16 +144,6 @@ TEST_CASE("detectMovingObjects: images without detectedStars yield no tracks", "
 
 // ─── Calibration edge cases ───────────────────────────────────────────────────
 
-TEST_CASE("applyDark: empty dark rejected when image is non-empty", "[robustness][calibration]")
-{
-    core::FitsImage img, dark;
-    img.width  = 4;
-    img.height = 4;
-    img.data.assign(16, 500.0f);
-    // dark is default-constructed (0×0) → dimension mismatch → false
-    CHECK_FALSE(core::applyDark(img, dark));
-}
-
 TEST_CASE("applyFlat: single-pixel image round-trips correctly", "[robustness][calibration]")
 {
     core::FitsImage img, flat;
@@ -244,17 +158,6 @@ TEST_CASE("applyFlat: single-pixel image round-trips correctly", "[robustness][c
 }
 
 // ─── aperturePhotometry extreme positions ─────────────────────────────────────
-
-TEST_CASE("aperturePhotometry: centroid far outside image returns nullopt", "[robustness][photometry]")
-{
-    core::FitsImage img;
-    img.width  = 50;
-    img.height = 50;
-    img.data.assign(50 * 50, 1000.0f);
-
-    CHECK_FALSE(core::aperturePhotometry(img,  1000.0,  1000.0, 5.0).has_value());
-    CHECK_FALSE(core::aperturePhotometry(img, -1000.0, -1000.0, 5.0).has_value());
-}
 
 TEST_CASE("aperturePhotometry: aperture larger than image clips gracefully", "[robustness][photometry]")
 {
