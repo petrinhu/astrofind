@@ -48,12 +48,13 @@ endif()
 
 if(NOT CFITSIO_FOUND_SYSTEM)
     message(STATUS "cfitsio not found on system, building from source...")
-    # AUD-SEC-2: pinned SHA (see spdlog comment above for rationale). Verified:
-    #   git ls-remote https://github.com/HEASARC/cfitsio.git refs/tags/cfitsio-4.6.3
+    # AUD-SEC-2: pinned SHA (see spdlog comment above for rationale). The tag is
+    # annotated; the SHA below is the dereferenced commit (^{}). Verified:
+    #   git ls-remote https://github.com/HEASARC/cfitsio.git refs/tags/cfitsio-4.8.0 refs/tags/cfitsio-4.8.0^{}
     FetchContent_Declare(
         cfitsio_src
         GIT_REPOSITORY https://github.com/HEASARC/cfitsio.git
-        GIT_TAG        386e719ccc5e30ca497ec2df57c4ef1de5adbc3f # cfitsio-4.6.3
+        GIT_TAG        5961dc87aafd12d8a19ff4859f929c534f6f9300 # cfitsio-4.8.0
         GIT_SHALLOW    TRUE
     )
     set(USE_PTHREADS  OFF CACHE BOOL "" FORCE)
