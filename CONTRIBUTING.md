@@ -245,7 +245,7 @@ it is not a substitute for `--no-verify`, it just skips the local double-check).
 The heavier numerical audit (ASan/UBSan, cppcheck, clang-tidy, valgrind; items
 38.1-38.5, tools that catch memory bugs and static-analysis issues) does not run
 in this hook. It runs in CI on pushes and pull requests to `main`, on release tags
-(`v*`) and on manual runs (`.github/workflows/audit.yml`, GitHub-hosted `ubuntu-24.04`
+(`v*`) and on manual runs (`.github/workflows/ci.yml`, GitHub-hosted `ubuntu-24.04`
 runners), because it takes minutes, not seconds.
 
 ### 🇧🇷 Português
@@ -267,7 +267,7 @@ parcimônia: não substitui `--no-verify`, só pula a checagem local).
 A auditoria numérica mais pesada (ASan/UBSan, cppcheck, clang-tidy, valgrind; itens
 38.1-38.5, ferramentas que pegam bugs de memória e problemas de análise estática)
 não roda neste hook. Ela roda em CI em push e pull request para a `main`, em tags de
-release (`v*`) e em execuções manuais (`.github/workflows/audit.yml`, runners
+release (`v*`) e em execuções manuais (`.github/workflows/ci.yml`, runners
 `ubuntu-24.04` hospedados pelo GitHub), porque leva minutos, não segundos.
 
 ---
