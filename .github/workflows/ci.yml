@@ -27,7 +27,9 @@ defaults:
   run:
     shell: bash
 
-env: # CMake takes the launchers from here, also in the second build of the ASan audit
+env:
+  QT_QPA_PLATFORM: offscreen
+  # CMake takes the launchers from here, also in the second build of the ASan audit.
   CMAKE_C_COMPILER_LAUNCHER: ccache
   CMAKE_CXX_COMPILER_LAUNCHER: ccache
   CCACHE_DIR: /tmp/ccache
