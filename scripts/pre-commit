@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # AUD-CI-3 remediation (AUDIT_FIND.md) — fast local gate for day-to-day commits.
 #
-# This is the LOCAL, event-driven counterpart to the heavy numerical audit of
-# the CI (job `fechamento` of .github/workflows/ci.yml, before the merge, on
-# main and on release tags). It never leaves this machine and never touches CI minutes: it just
+# This is the LOCAL, event-driven counterpart to the heavy `numerical-audit`
+# CI job (.github/workflows/audit.yml, self-hosted runner, PR->main/release
+# only). It never leaves this machine and never touches CI minutes: it just
 # builds incrementally and runs ctest before a commit lands, so a broken
 # test never even reaches the remote.
 #
@@ -23,7 +23,7 @@
 set -euo pipefail
 
 # ── AUD-SEC-8: secret scan of the staged changes (runs even with SKIP_TESTS) ──
-# The CI job `protecao` (.github/workflows/ci.yml) scans the whole history.
+# The CI job .github/workflows/secret-scan.yml scans the whole history.
 # Install gitleaks: sudo dnf install gitleaks  (or a release binary).
 if command -v gitleaks >/dev/null 2>&1; then
   echo "pre-commit: gitleaks (staged changes) ..."
@@ -57,7 +57,7 @@ if ! cmake --build "${BUILD_DIR}" --parallel; then
   exit 1
 fi
 
-echo "pre-commit: ctest (fast gate, no sanitizers/static-analysis — see .github/workflows/ci.yml for that) ..."
+echo "pre-commit: ctest (fast gate, no sanitizers/static-analysis — see .github/workflows/audit.yml for that) ..."
 export QT_QPA_PLATFORM=offscreen
 if ! ctest --test-dir "${BUILD_DIR}" --output-on-failure; then
   echo "pre-commit: TESTS FAILED — commit blocked. Fix the failure or use SKIP_TESTS=1 to bypass." >&2
