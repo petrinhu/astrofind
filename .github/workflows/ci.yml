@@ -97,7 +97,7 @@ jobs:
           case "$ID" in
             ubuntu | debian | linuxmint) apt-get update -qq && apt-get install -y -qq git ca-certificates ;;
             fedora | rocky) dnf install -y -q git tar ;;
-            opensuse-tumbleweed) zypper -n install git tar gzip ;;
+            opensuse-tumbleweed) zypper -n install git tar gzip gawk ;; # else the busybox one, which conflicts
             arch | cachyos | manjaro)
               mapfile -t chaves < <(pacman -Qq | grep -e '-keyring$')
               pacman -Sy --noconfirm --needed "${chaves[@]}" && pacman -Su --noconfirm --needed git ;;
@@ -128,7 +128,7 @@ jobs:
                 file unzip qt6-qtbase-devel qt6-qtcharts-devel qt6-qttools-devel cfitsio-devel \
                 fftw-devel libarchive-devel zlib-devel LibRaw-devel mesa-libGL-devel \
                 libxkbcommon-devel
-              echo /opt/rh/gcc-toolset-13/root/usr/bin >> "$GITHUB_PATH" ;;
+              echo BASH_ENV=/opt/rh/gcc-toolset-13/enable >> "$GITHUB_ENV" ;; # GCC 13 in every step
             opensuse-tumbleweed)
               zypper -n install ccache cmake ninja gcc gcc-c++ pkg-config file unzip zstd \
                 qt6-base-devel qt6-charts-devel qt6-opengl-devel qt6-tools-devel cfitsio-devel \
