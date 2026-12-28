@@ -38,7 +38,7 @@ jobs:
 
       # Pinned version; the tarball is verified against the checksums file
       # published with that same release before it is executed (same pattern
-      # as gitleaks in secret-scan.yml).
+      # as gitleaks in ci.yml).
       - name: Install syft ${{ env.SYFT_VERSION }}
         run: |
           set -euo pipefail

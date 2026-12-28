@@ -200,7 +200,7 @@ if(NOT TARGET CCfits::CCfits)
     # AUD-CCFITS-ASAN: CCfits-2.7 vendored code has pre-existing UB
     # (HDUCreator.cxx:178, `m_hdu = &(m_parent->pHDU())` taken before the
     # primary HDU exists) that aborts every [bintable] test under our
-    # ASan/UBSan CI build (audit.yml). This disables UBSan instrumentation
+    # ASan/UBSan CI build (ci.yml). This disables UBSan instrumentation
     # ONLY for this third-party target — harmless in normal (non-sanitizer)
     # builds, and does not mask bugs in our own code.
     target_compile_options(ccfits_lib PRIVATE -fno-sanitize=undefined)

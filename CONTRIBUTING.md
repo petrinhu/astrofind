@@ -200,9 +200,9 @@ build/bin/astrofind_ui_tests   # UI integration test cases (about 30; needs a di
 ```
 
 Every test passes in CI ("CI" = Continuous Integration, the automated build/test pipeline
-that runs on every push) on 11 distributions, and the numerical audit (ASan/UBSan,
-cppcheck, clang-tidy, Valgrind) runs on Fedora, CachyOS, Arch, Ubuntu and Debian for every
-push and pull request to `main`. Run `cmake --build build --target audit` to get the same reports
+that runs on every pull request, on Ubuntu 24.04) on 11 distributions before the merge, when the
+numerical audit (ASan/UBSan, cppcheck, clang-tidy, Valgrind) also runs, on Fedora, Arch, Ubuntu
+and Debian. Run `cmake --build build --target audit` to get the same reports
 locally in `build/audit/`.
 
 ### 🇧🇷 Português
@@ -217,9 +217,9 @@ build/bin/astrofind_ui_tests   # casos de integração de UI (cerca de 30; preci
 ```
 
 Todos os testes passam no CI ("CI" = Integração Contínua, o pipeline automatizado de
-build/teste que roda a cada push) em 11 distribuições, e a auditoria numérica (ASan/UBSan,
-cppcheck, clang-tidy, Valgrind) roda em Fedora, CachyOS, Arch, Ubuntu e Debian em todo push
-e pull request para a `main`. Rode `cmake --build build --target audit` para gerar os mesmos
+build/teste que roda a cada pull request, no Ubuntu 24.04) em 11 distribuições antes do merge,
+quando a auditoria numérica (ASan/UBSan, cppcheck, clang-tidy, Valgrind) também roda, em Fedora,
+Arch, Ubuntu e Debian. Rode `cmake --build build --target audit` para gerar os mesmos
 relatórios localmente em `build/audit/`.
 
 ---
@@ -244,9 +244,9 @@ it is not a substitute for `--no-verify`, it just skips the local double-check).
 
 The heavier numerical audit (ASan/UBSan, cppcheck, clang-tidy, valgrind; items
 38.1-38.5, tools that catch memory bugs and static-analysis issues) does not run
-in this hook. It runs in CI on pushes and pull requests to `main`, on release tags
-(`v*`) and on manual runs (`.github/workflows/ci.yml`, GitHub-hosted `ubuntu-24.04`
-runners), because it takes minutes, not seconds.
+in this hook. It runs in CI (`.github/workflows/ci.yml`) in the full run: by hand before
+the merge (`gh workflow run ci.yml --ref <branch> -f modo=completo`), and on `main` and release
+tags (`v*`) unless the same code already passed, because it takes minutes, not seconds.
 
 ### 🇧🇷 Português
 
@@ -266,9 +266,9 @@ parcimônia: não substitui `--no-verify`, só pula a checagem local).
 
 A auditoria numérica mais pesada (ASan/UBSan, cppcheck, clang-tidy, valgrind; itens
 38.1-38.5, ferramentas que pegam bugs de memória e problemas de análise estática)
-não roda neste hook. Ela roda em CI em push e pull request para a `main`, em tags de
-release (`v*`) e em execuções manuais (`.github/workflows/ci.yml`, runners
-`ubuntu-24.04` hospedados pelo GitHub), porque leva minutos, não segundos.
+não roda neste hook. Ela roda no CI (`.github/workflows/ci.yml`) na rodada completa:
+à mão antes do merge (`gh workflow run ci.yml --ref <ramo> -f modo=completo`), e na `main` e nas
+tags de release (`v*`) se o mesmo código ainda não passou, porque leva minutos, não segundos.
 
 ---
 

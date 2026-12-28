@@ -36,7 +36,8 @@ the automated tests.
 All automated distro QA jobs run as GitHub Actions workflows ("workflow" = an
 automated recipe of steps that runs on a trigger, e.g. every push), each in a
 dedicated leg of `.github/workflows/ci.yml`. The workflows are
-independent and run **in parallel** on every push and pull request, each with its
+independent and run **in parallel** in the full run (before the merge, on `main` and
+on release tags; a pull request runs Ubuntu 24.04 only), each with its
 own complete, verbose log in the GitHub Actions UI.
 
 Each job:
@@ -60,13 +61,12 @@ with extra flags.
 
 **Numerical audit matrix (`ci.yml`):**
 
-Separately from the QA jobs, the numerical audit (ASan/UBSan build + tests,
-cppcheck, clang-tidy, Valgrind, see `cmake/audit.cmake`) runs on every push and
-pull request to `main`, on release tags and on manual runs, on GitHub-hosted
-`ubuntu-24.04` runners, as a matrix of five containers:
-`fedora:44` (the development distro), `cachyos/cachyos:latest` (official CachyOS
-image, CachyOS repositories and toolchain), `archlinux:latest`, `ubuntu:24.04` and
-`debian:12`. Arch and CachyOS ship a stripped `ld.so`, so the job sets
+The numerical audit (ASan/UBSan build + tests, cppcheck, clang-tidy, Valgrind, see
+`cmake/audit.cmake`) runs in the same full run, in four of its containers:
+`fedora:44` (the development distro, without cppcheck), `archlinux:latest`,
+`ubuntu:24.04` and `debian:12` (the last two without clang-tidy). CachyOS
+(`cachyos/cachyos:latest`) installs the packages of Arch, so it only builds and runs
+the tests. Arch ships a stripped `ld.so`, so the job sets
 `DEBUGINFOD_URLS` for Valgrind; the per-distro reports are uploaded as build
 artifacts.
 
@@ -86,7 +86,8 @@ Todos os jobs de QA de distro automatizados rodam como workflows do GitHub
 Actions ("workflow" = uma receita automatizada de passos que roda a partir de um
 gatilho, ex.: a cada push), cada um numa perna dedicada de
 `.github/workflows/ci.yml`. Os workflows são independentes e rodam **em
-paralelo** a cada push e pull request, cada um com seu próprio log completo e
+paralelo** na rodada completa (antes do merge, na `main` e nas tags de release; um pull
+request roda só o Ubuntu 24.04), cada um com seu próprio log completo e
 detalhado na interface do GitHub Actions.
 
 Cada job:
@@ -112,13 +113,12 @@ rodar de novo com flags extras.
 
 **Matriz de auditoria numérica (`ci.yml`):**
 
-Separada dos jobs de QA, a auditoria numérica (build e testes com ASan/UBSan,
-cppcheck, clang-tidy, Valgrind, ver `cmake/audit.cmake`) roda em todo push e pull
-request para a `main`, nas tags de release e em execuções manuais, em runners
-`ubuntu-24.04` hospedados pelo GitHub, como uma matriz de cinco containers:
-`fedora:44` (a distro de desenvolvimento), `cachyos/cachyos:latest` (imagem oficial do
-CachyOS, com repositórios e toolchain do CachyOS), `archlinux:latest`, `ubuntu:24.04`
-e `debian:12`. Arch e CachyOS trazem o `ld.so` sem símbolos, então o job define
+A auditoria numérica (build e testes com ASan/UBSan, cppcheck, clang-tidy, Valgrind, ver
+`cmake/audit.cmake`) roda na mesma rodada completa, em quatro dos containers:
+`fedora:44` (a distro de desenvolvimento, sem cppcheck), `archlinux:latest`,
+`ubuntu:24.04` e `debian:12` (os dois últimos sem clang-tidy). O CachyOS
+(`cachyos/cachyos:latest`) instala os pacotes do Arch, então só compila e roda os
+testes. O Arch traz o `ld.so` sem símbolos, então o job define
 `DEBUGINFOD_URLS` para o Valgrind; os relatórios de cada distro são publicados como
 artefatos.
 
@@ -684,7 +684,7 @@ so nothing is skipped.)
   `actions/cache@v4`. GitHub will enforce Node.js 24 by default from
   2026-06-02.
 
-**Status:** Passing (item 55.4), runs on every push to `main` and `develop`.
+**Status:** Passing (item 55.4), runs in the full run.
 
 ### 🇧🇷 Português
 
@@ -781,7 +781,7 @@ reais em `/tmp/fits_test/`: as fixtures são sintetizadas em disco por
   `actions/checkout@v4` e `actions/cache@v4`. O GitHub vai exigir Node.js 24
   por padrão a partir de 2026-06-02.
 
-**Status:** Aprovado (item 55.4), roda a cada push para `main` e `develop`.
+**Status:** Aprovado (item 55.4), roda na rodada completa.
 
 ---
 
@@ -1027,9 +1027,8 @@ cfitsio-devel fftw3-devel libarchive-devel
 **Workflow file:** `.github/workflows/ci.yml` (job `fechamento (ubuntu-24.04)`)
 
 **Docker image:** There is no official Pop!_OS Docker image from System76. The
-image used is `ubuntu:24.04`, with no System76 PPA. The workflow file keeps
-its historical name (`qa-pop-os-22.yml`, now `ci.yml`), but its job name, comments and log
-banner say what it really is (AUD-CI-6): an **Ubuntu 24.04 base standing in
+image used is `ubuntu:24.04`, with no System76 PPA. It has no job
+of its own: the Ubuntu 24.04 one stands for it (AUD-CI-6), an **Ubuntu 24.04 base standing in
 for Pop!_OS**, not Pop!_OS and not a 22.04 base. It validates the
 Ubuntu-family toolchain, not Pop!_OS itself.
 
@@ -1101,9 +1100,8 @@ own.
 **Arquivo de workflow:** `.github/workflows/ci.yml` (job `fechamento (ubuntu-24.04)`)
 
 **Imagem Docker:** Não existe imagem Docker oficial do Pop!_OS pelo System76.
-A imagem usada é `ubuntu:24.04`, sem PPA do System76. O arquivo de workflow
-mantém o nome histórico (`qa-pop-os-22.yml`, agora `ci.yml`), mas o nome do job, os
-comentários e o banner do log dizem o que ele realmente é (AUD-CI-6): uma
+A imagem usada é `ubuntu:24.04`, sem PPA do System76. Não há job
+próprio: o do Ubuntu 24.04 o representa (AUD-CI-6), uma
 **base Ubuntu 24.04 no lugar do Pop!_OS**, não o Pop!_OS e não uma base
 22.04. Ela valida o toolchain da família Ubuntu, não o Pop!_OS em si.
 
@@ -1345,9 +1343,8 @@ enable gcc-toolset-13`.
 **Workflow file:** `.github/workflows/ci.yml` (job `fechamento (ubuntu-24.04)`)
 
 **Docker image:** There is no official Zorin OS Docker image from Zorin
-Group. The image used is `ubuntu:24.04`. The workflow file keeps its
-historical name (`qa-zorin-17.yml`, now `ci.yml`), but its job name, comments and log banner
-say what it really is (AUD-CI-6): an **Ubuntu 24.04 base standing in for
+Group. The image used is `ubuntu:24.04`. It has no job of its
+own: the Ubuntu 24.04 one stands for it (AUD-CI-6), an **Ubuntu 24.04 base standing in for
 Zorin OS 17**, not Zorin and not a 22.04 base.
 
 > **Limitation:** Zorin OS 17 is based on Ubuntu 22.04 LTS, whose archive
@@ -1407,9 +1404,8 @@ a stand-in for Zorin OS users who have Qt 6.4+, not a test of Zorin OS 17.
 **Arquivo de workflow:** `.github/workflows/ci.yml` (job `fechamento (ubuntu-24.04)`)
 
 **Imagem Docker:** Não existe imagem Docker oficial do Zorin OS pelo Zorin
-Group. A imagem usada é `ubuntu:24.04`. O arquivo de workflow mantém o nome
-histórico (`qa-zorin-17.yml`, agora `ci.yml`), mas o nome do job, os comentários e o banner do
-log dizem o que ele realmente é (AUD-CI-6): uma **base Ubuntu 24.04 no lugar
+Group. A imagem usada é `ubuntu:24.04`. Não há job próprio: o do
+Ubuntu 24.04 o representa (AUD-CI-6), uma **base Ubuntu 24.04 no lugar
 do Zorin OS 17**, não o Zorin e não uma base 22.04.
 
 > **Limitação:** o Zorin OS 17 é baseado no Ubuntu 22.04 LTS, cujo arquivo
@@ -1483,7 +1479,7 @@ Zorin OS 17.
 | Pop!_OS 22.04 | `ubuntu:24.04` | -- | Stand-in: Ubuntu 24.04 base, not 22.04 (AUD-CI-6) |
 | Zorin OS 17 | `ubuntu:24.04` | -- | Stand-in: Ubuntu 24.04 base, not 22.04 (AUD-CI-6) |
 | Fedora 44 (audit) | `fedora:44` | Fedora project | Official |
-| CachyOS (audit) | `cachyos/cachyos:latest` | CachyOS team | Official |
+| CachyOS | `cachyos/cachyos:latest` | CachyOS team | Official |
 
 ### 🇧🇷 Português
 
@@ -1499,7 +1495,7 @@ Zorin OS 17.
 | Pop!_OS 22.04 | `ubuntu:24.04` | -- | Substituto: base Ubuntu 24.04, não 22.04 (AUD-CI-6) |
 | Zorin OS 17 | `ubuntu:24.04` | -- | Substituto: base Ubuntu 24.04, não 22.04 (AUD-CI-6) |
 | Fedora 44 (auditoria) | `fedora:44` | Projeto Fedora | Oficial |
-| CachyOS (auditoria) | `cachyos/cachyos:latest` | Equipe CachyOS | Oficial |
+| CachyOS | `cachyos/cachyos:latest` | Equipe CachyOS | Oficial |
 
 ---
 
