@@ -6,6 +6,7 @@ know the project, so each library has a control: a commit OSV must flag, or the 
 """
 
 import json
+import pathlib
 import re
 import subprocess
 import sys
@@ -47,6 +48,15 @@ def audit(dependencies, query):
     return problems
 
 
+def unread(cmake, dependencies):
+    """A declaration that fetchcontent-sbom.py skipped would leave the check green, unread."""
+    declared = len(re.findall(r"(?im)^\s*FetchContent_Declare\s*\(", cmake))
+    if declared == len(dependencies):
+        return []
+    return [f"cmake/dependencies.cmake declares {declared} libraries and "
+            f"{len(dependencies)} were read; use FetchContent_Declare with GIT_REPOSITORY and GIT_TAG"]
+
+
 def query_osv(commit):
     request = urllib.request.Request("https://api.osv.dev/v1/query",
                                      json.dumps({"commit": commit}).encode())
@@ -63,7 +73,8 @@ def main():
         print(f"NOT AUDITED: {name}: {reason}")
     for d in dependencies:
         print(f"{d['name']}: {d['ref']}")
-    problems = audit(dependencies, query_osv)
+    cmake = pathlib.Path("cmake/dependencies.cmake").read_text(encoding="utf-8")
+    problems = unread(cmake, dependencies) + audit(dependencies, query_osv)
     print("\n".join(problems) or "no known vulnerability in the audited dependencies")
     return 1 if problems else 0
 
