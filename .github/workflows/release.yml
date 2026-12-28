@@ -132,7 +132,11 @@ jobs:
           if command -v apt-get >/dev/null; then apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates tar gzip >/dev/null
           elif command -v dnf >/dev/null; then dnf -y -q install tar gzip findutils
           elif command -v zypper >/dev/null; then zypper --non-interactive install tar gzip findutils
-          elif command -v pacman >/dev/null; then pacman -Sy --noconfirm --needed tar gzip findutils
+          elif command -v pacman >/dev/null; then
+            # Keyrings first: a pinned image does not know the keys created after it was made.
+            mapfile -t keyrings < <(pacman -Qq | grep -e '-keyring$')
+            pacman -Sy --noconfirm --needed "${keyrings[@]}"
+            pacman -S --noconfirm --needed tar gzip findutils
           fi
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -191,7 +195,11 @@ jobs:
           if command -v apt-get >/dev/null; then apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates tar gzip >/dev/null
           elif command -v dnf >/dev/null; then dnf -y -q install tar gzip findutils
           elif command -v zypper >/dev/null; then zypper --non-interactive install tar gzip findutils
-          elif command -v pacman >/dev/null; then pacman -Sy --noconfirm --needed tar gzip findutils
+          elif command -v pacman >/dev/null; then
+            # Keyrings first: a pinned image does not know the keys created after it was made.
+            mapfile -t keyrings < <(pacman -Qq | grep -e '-keyring$')
+            pacman -Sy --noconfirm --needed "${keyrings[@]}"
+            pacman -S --noconfirm --needed tar gzip findutils
           fi
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
