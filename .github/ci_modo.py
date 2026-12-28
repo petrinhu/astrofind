@@ -44,7 +44,7 @@ TESTES = ("tests/**/*.cpp",)
 APOIO = ("**/test*/", "**/__tests__/", "**/conftest.py")  # helpers of the tests
 SELECIONA = False  # True: run only the test files that cite what changed
 TEM_FECHAMENTO = True  # False when the project deleted the `fechamento` job
-TRABALHOS = ("modo", "protecao", "testes", "fechamento")
+TRABALHOS = ("modo", "protecao", "cve", "testes", "fechamento")
 # Files that name others without any test reading them: settings, notices, publishing, this script.
 NAO_LEEM = ("**/.git*", "**/.dockerignore", ".claude/", ".github/ci_modo.py", "NOTICE", "scripts/",
             ".github/workflows/release.yml", ".github/workflows/sbom.yml",

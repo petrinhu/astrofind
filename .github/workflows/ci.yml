@@ -1,6 +1,7 @@
 # Tests what changed since the last proven commit; in doubt, tests everything (.github/ci_modo.py).
 #
 #   text only          secret scan only
+#   daily              secret scan and known vulnerabilities, no build
 #   code in a PR       one distribution (`testes`: Ubuntu 24.04, GCC 14)
 #   main, tag, manual  every distribution (`fechamento`), unless the same tree already passed there
 #   modo=completo
@@ -12,6 +13,8 @@ name: CI
 on:
   push: {branches: [main], tags: ["v*"]}
   pull_request: {branches: [main]}
+  schedule:
+    - cron: "17 6 * * *" # daily, UTC: only secrets and the CVE check, no build
   workflow_dispatch:
     inputs:
       modo: {type: choice, options: [testes, completo], default: testes}
@@ -79,6 +82,18 @@ jobs:
           "$RUNNER_TEMP/gitleaks" git --no-color --redact --exit-code 1 . 2>&1 | tee "$RUNNER_TEMP/gitleaks.log"
           grep -Eq '(^|[^0-9])[1-9][0-9]* commits scanned' "$RUNNER_TEMP/gitleaks.log" ||
             { echo "gitleaks scanned no commit"; exit 1; }
+
+  # Known vulnerabilities in the dependencies. ci_modo.py says when; the result is never reused.
+  cve:
+    needs: modo
+    if: needs.modo.outputs.cve == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: "${{ github.event.pull_request.head.sha || github.sha }}"}
+      - run: python3 .github/test_ci_cve.py
+      - run: python3 .github/ci_cve.py
 
   testes:
     needs: modo
@@ -211,7 +226,8 @@ jobs:
 
   # Every distribution AstroFind supports, each with its own compiler and Qt. The audit runs once
   # per toolchain: CachyOS and Manjaro install the packages of Arch, Mint the ones of Ubuntu.
-  # clang-tidy only where the clang of the distribution can parse this C++23 code.
+  # clang-tidy only where the clang of the distribution can parse this C++23 code. cppcheck reads
+  # only src/, so Fedora, with the version of Arch, skips it.
   fechamento:
     name: fechamento (${{ matrix.perna }})
     needs: modo
@@ -222,8 +238,8 @@ jobs:
         include:
           - perna: fedora-44
             imagem: fedora:44@sha256:15da97ed9aa94dd3d92c3925eb89520f6c80e07ea7ee24cba848d1f8b6912b3e
-            analises: asan valgrind cppcheck clang-tidy
-            extras: libasan libubsan valgrind cppcheck clang-tools-extra
+            analises: asan valgrind clang-tidy
+            extras: libasan libubsan valgrind clang-tools-extra
           - perna: arch
             imagem: archlinux:latest@sha256:ff915a70e9b20e35d4bd0b596df4d5955ad252c3df03b9fcc8f71890ea5ae334
             analises: asan valgrind cppcheck clang-tidy
@@ -260,7 +276,7 @@ jobs:
     steps: *compilar
 
   final:
-    needs: [modo, protecao, testes, fechamento]
+    needs: [modo, protecao, cve, testes, fechamento]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
