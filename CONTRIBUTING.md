@@ -301,3 +301,4 @@ By contributing, you agree that your contributions will be licensed under the sa
 
 Ao contribuir, você concorda que suas contribuições serão licenciadas sob a mesma
 [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE) que cobre o projeto.
+
