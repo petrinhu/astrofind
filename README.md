@@ -24,7 +24,7 @@
 [![ASan/UBSan](https://img.shields.io/badge/ASan%2FUBSan-clean-success)](.github/workflows/ci.yml)
 [![cppcheck](https://img.shields.io/badge/cppcheck-clean-success)](.github/workflows/ci.yml)
 [![clang-tidy](https://img.shields.io/badge/clang--tidy-checked-success)](.github/workflows/ci.yml)
-[![Secret scan](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/ci.yml?branch=main&label=gitleaks)](https://github.com/petrinhu/astrofind/actions/workflows/ci.yml)
+[![Secret scan](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/secrets.yml?branch=main&label=gitleaks)](https://github.com/petrinhu/astrofind/actions/workflows/secrets.yml)
 [![SBOM](https://img.shields.io/github/actions/workflow/status/petrinhu/astrofind/sbom.yml?branch=main&label=SBOM)](https://github.com/petrinhu/astrofind/actions/workflows/sbom.yml)
 
 <!-- QA matrix, validated distros: live CI status on main (green "passing" = build + tests OK); every badge shows the result of ci.yml as a whole -->
