@@ -51,6 +51,7 @@ jobs:
       testes: ${{ steps.decidir.outputs.testes }}
       fechamento: ${{ steps.decidir.outputs.fechamento }}
       cve: ${{ steps.decidir.outputs.cve }}
+      base: ${{ steps.decidir.outputs.base }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {ref: "${{ github.event.pull_request.head.sha || github.sha }}", fetch-depth: 0}
@@ -80,7 +81,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     container: ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
-    env: {PERNA: ubuntu-24.04-gcc-14, CC: gcc-14, CXX: g++-14, EXTRAS: g++-14}
+    # PERNA starts the cache key: it must not begin with the name of another leg.
+    env: {PERNA: gcc-14-ubuntu-24.04, CC: gcc-14, CXX: g++-14, EXTRAS: g++-14}
     # The same steps build every distribution of `fechamento`; `env` carries the differences.
     steps: &compilar
       # git before the checkout, or there is no repository; new keyrings before anything else, or
@@ -131,13 +133,9 @@ jobs:
               pacman -S --noconfirm --needed ccache cmake ninja gcc pkgconf file unzip qt6-base \
                 qt6-charts qt6-tools cfitsio fftw libarchive libraw mesa libxkbcommon "${extras[@]}" ;;
           esac
-      # Sources of the libraries that CMake downloads, and compiled objects. One set per
-      # distribution: each one has its own compiler.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: build/_deps
-          key: deps-${{ env.PERNA }}-${{ hashFiles('cmake/dependencies.cmake', 'cmake/patches/**', 'originals/**') }}
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # Compiled objects, one set per distribution: each one has its own compiler. The libraries that
+      # CMake downloads are not cached: 200 MB per distribution to save about 10 s.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/ccache
           key: ccache-${{ env.PERNA }}-${{ github.event.pull_request.head.sha || github.sha }}
@@ -202,6 +200,18 @@ jobs:
         if: always() && env.ANALISES
         with: {name: "audit-reports-${{ env.PERNA }}", path: build/audit/}
       - run: ccache --show-stats
+      # GitHub keeps 10 GB per repository, and a set of every distribution takes 1 GB. Only a PR and
+      # main save: a cache of another branch or of a tag serves nobody else.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+        with:
+          path: /tmp/ccache
+          key: ccache-${{ env.PERNA }}-${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Compiler cache for the job `cache`
+        if: github.event_name == 'pull_request' # only `testes` runs in a PR
+        continue-on-error: true # it only saves time
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: ccache, path: /tmp/ccache, retention-days: 7, compression-level: 0, overwrite: true}
 
   # Every distribution AstroFind supports, each with its own compiler and Qt. The audit runs once
   # per toolchain: CachyOS and Manjaro install the packages of Arch, Mint the ones of Ubuntu.
@@ -253,6 +263,37 @@ jobs:
       # Arch ships ld.so without symbols and valgrind aborts without them: it downloads them.
       DEBUGINFOD_URLS: ${{ matrix.perna == 'arch' && 'https://debuginfod.archlinux.org' || '' }}
     steps: *compilar
+
+  # A PR reads only its own compiler cache and the one of main, and a merge that reuses a proof
+  # compiles nothing in `testes`. So the cache of the proven run is copied to main. Anyone can fill
+  # the artifact of a PR from a fork: only runs of this repository count. This job stays out of
+  # `final`, and its failure does not void the proof of the run: it only saves time.
+  cache:
+    needs: modo
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.modo.outputs.testes == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions: {actions: read}
+    steps:
+      - id: baixar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BASE: ${{ needs.modo.outputs.base }} # the proven commit
+        run: |
+          rodada=$(gh api "repos/$GH_REPO/actions/artifacts?name=ccache&per_page=100" --jq '
+            [.artifacts[] | select(.expired | not) | .workflow_run
+             | select(.head_sha == env.BASE and .head_repository_id == .repository_id) | .id][0] // empty')
+          echo "proven commit $BASE, run with its cache: ${rodada:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ -n "$rodada" ] || exit 0
+          gh run download "$rodada" --name ccache --dir /tmp/ccache
+          echo "rodada=$rodada" >> "$GITHUB_OUTPUT"
+      - if: steps.baixar.outputs.rodada
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/ccache # as in `testes`: a cache is only found from the same path
+          key: ccache-gcc-14-ubuntu-24.04-${{ needs.modo.outputs.base }}
 
   final:
     needs: [modo, cve, testes, fechamento]
